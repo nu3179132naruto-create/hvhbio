@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>hvh.community</title>
+  <link rel="preconnect" href="https://googleapis.com">
+  <link rel="preconnect" href="https://gstatic.com" crossorigin>
+  <link href="https://googleapis.com" rel="stylesheet">
+  <style>
+    :root {
+      --blood: #b8001f;
+      --blood-bright: #ff1e42;
+      --bg: #070709;
+      --card: rgba(14, 14, 18, 0.75);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'JetBrains Mono', monospace;
+      background: var(--bg);
+      color: #f2f2f5;
+      min-height: 100vh;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+    }
+
+    #bg-video {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      z-index: -3;
+      filter: brightness(0.42) contrast(1.15);
+    }
+
+    .bg-overlay {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle at center, rgba(184, 0, 31, 0.16) 0%, rgba(5, 5, 7, 0.88) 100%);
+      z-index: -2;
+    }
+
+    #particles {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+    }
+
+    #enter-screen {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 5, 7, 0.94);
+      backdrop-filter: blur(16px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 999;
+      cursor: pointer;
+      transition: opacity 0.6s ease, visibility 0.6s ease;
+    }
+
+    #enter-screen.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .enter-text {
+      font-size: 1.25rem;
+      letter-spacing: 3px;
+      color: #fff;
+      text-shadow: 0 0 18px var(--blood-bright), 0 0 35px var(--blood);
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 0.65; transform: scale(0.98); }
+      50% { opacity: 1; transform: scale(1.02); }
+    }
+
+    .blood-drawer {
+      position: fixed;
+      top: 22px;
+      right: 22px;
+      z-index: 50;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+    }
+
+    .blood-tab {
+      position: relative;
+      background: linear-gradient(135deg, #2b0008 0%, #7a0015 55%, #b8001f 100%);
+      border: 1px solid var(--blood-bright);
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      font-weight: 800;
+      letter-spacing: 1px;
+      cursor: pointer;
+      box-shadow: 0 0 20px rgba(255, 30, 66, 0.45);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: 0.3s ease;
+    }
+
+    .blood-tab::before,
+    .blood-tab::after {
+      content: '';
+      position: absolute;
+      bottom: -9px;
+      background: var(--blood);
+      border-radius: 0 0 50% 50%;
+      box-shadow: 0 2px 8px rgba(255, 30, 66, 0.6);
+    }
+
+    .blood-tab::before { left: 22px; width: 5px; height: 10px; }
+    .blood-tab::after { right: 34px; width: 4px; height: 7px; }
+
+    .blood-panel {
+      margin-top: 14px;
+      width: 345px;
+      max-width: calc(100vw - 32px);
+      background: rgba(14, 3, 6, 0.94);
+      border: 1px solid rgba(255, 30, 66, 0.55);
+      border-top: 3px solid var(--blood-bright);
+      border-radius: 14px;
+      padding: 18px;
+      backdrop-filter: blur(14px);
+      box-shadow: 0 15px 40px rgba(0, 0, 0, 0.88), 0 0 28px rgba(184, 0, 31, 0.38);
+      opacity: 0;
+      transform: translateY(-12px) scale(0.96);
+      pointer-events: none;
+      transition: all 0.32s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .blood-drawer:hover .blood-panel,
+    .blood-drawer.open .blood-panel {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+    }
+
+    .blood-panel h3 {
+      font-size: 0.85rem;
+      color: var(--blood-bright);
+      margin-bottom: 10px;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      border-bottom: 1px solid rgba(255, 30, 66, 0.25);
+      padding-bottom: 6px;
+    }
+
+    .blood-section-title {
+      font-size: 0.72rem;
+      color: #ff6b81;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin: 10px 0 6px;
+    }
+
+    .blood-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 0.78rem;
+      color: #e6dadc;
+      line-height: 1.4;
+    }
+
+    .blood-list li {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      border-bottom: 1px dashed rgba(255, 255, 255, 0.06);
+      padding-bottom: 4px;
+    }
+
+    .blood-list li span:first-child { color: #9e8c90; }
+    .blood-list li span:last-child { color: #fff; font-weight: 600; text-align: right; }
+
+    .blood-bio-text {
+      font-size: 0.76rem;
+      color: #cbbec1;
+      line-height: 1.5;
+      margin-bottom: 8px;
+    }
+
+    .profile-card {
+      width: 100%;
+      max-width: 430px;
+      margin: 0 16px;
+      background: var(--card);
+      border: 1px solid rgba(255, 30, 66, 0.3);
+      border-radius: 22px;
+      padding: 32px 26px;
+      backdrop-filter: blur(16px);
+      box-shadow: 0 0 50px rgba(0, 0, 0, 0.85), 0 0 30px rgba(184, 0, 31, 0.18);
+      text-align: center;
+      position: relative;
+    }
+
+    .avatar-wrap {
+      position: relative;
+      width: 112px;
+      height: 112px;
+      margin: 0 auto 16px;
+    }
+
+    .avatar {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2px solid var(--blood-bright);
+      box-shadow: 0 0 24px rgba(255, 30, 66, 0.55);
+    }
+
+    .status-dot {
+      position: absolute;
+      bottom: 5px;
+      right: 5px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #747f8d;
+      border: 3px solid #0e0e12;
+      transition: background 0.3s ease;
+    }
+
+    .nickname {
+      font-size: 1.65rem;
+      font-weight: 800;
+      letter-spacing: 1px;
+      color: #fff;
+      text-shadow: 0 0 16px rgba(255, 30, 66, 0.7);
+      margin-bottom: 6px;
+    }
+
+    .subtitle {
+      font-size: 0.8rem;
+      color: #9e9ea8;
+      margin-bottom: 20px;
+    }
+
+    .discord-box {
+      background: rgba(10, 10, 14, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin-bottom: 22px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-align: left;
+    }
+
+    .activity-img {
+      width: 48px;
+      height: 48px;
+      border-radius: 10px;
+      object-fit: cover;
+      background: #181820;
+      flex-shrink: 0;
+    }
+
+    .activity-info { overflow: hidden; }
+
+    .activity-title {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: #fff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .activity-sub {
+      font-size: 0.74rem;
+      color: #a5a5b0;
+      margin-top: 3px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .socials {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .social-btn {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 11px 16px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 30, 66, 0.35);
+      color: #fff;
+      text-decoration: none;
+      font-size: 0.82rem;
+      font-weight: 600;
+      transition: 0.25s ease;
+    }
+
+    .social-btn:hover {
+      background: rgba(184, 0, 31, 0.28);
+      border-color: var(--blood-bright);
+      transform: translateY(-3px);
+      box-shadow: 0 6px 20px rgba(255, 30, 66, 0.35);
+    }
+
+    .social-btn svg { width: 18px; height: 18px; fill: currentColor; }
+
+    .audio-ctrl {
+      position: fixed;
+      bottom: 20px;
+      left: 20px;
+      background: rgba(14, 14, 18, 0.8);
+      border: 1px solid rgba(255, 30, 66, 0.4);
+      color: #fff;
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-size: 0.78rem;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="enter-screen">
+    <div class="enter-text">[ click to enter ]</div>
+  </div>
+
+  <!-- Ваш эдит на фоне со звуком -->
+  <video id="bg-video" loop playsinline>
+    <source src="bg.mp4" type="video/mp4">
+  </video>
+  <div class="bg-overlay"></div>
+  <canvas id="particles"></canvas>
+
+  <button class="audio-ctrl" id="mute-btn">🔊 Звук: ВКЛ</button>
+
+  <!-- Выезжающая кровавая плашка «О себе» -->
+  <div class="blood-drawer" id="blood-drawer">
+    <div class="blood-tab">🩸 О СЕБЕ</div>
+    <div class="blood-panel">
+      <h3>// DOSSIER :: hvh.community</h3>
+      <p class="blood-bio-text">
+        Пишу код, верстаю сайты и гринжу survival-шутеры. Делаю кастомные веб-проекты и скрипты с нуля.
+      </p>
+
+      <div class="blood-section-title">🩸 Профиль</div>
+      <ul class="blood-list">
+        <li><span>Возраст:</span><span>14 y.o.</span></li>
+        <li><span>Локация:</span><span>Украина 🇺🇦</span></li>
+        <li><span>Сфера:</span><span>Web Dev / Coding</span></li>
+        <li><span>Стек:</span><span>HTML / CSS / JS / Python</span></li>
+      </ul>
+
+      <div class="blood-section-title">🩸 Игровой стаж</div>
+      <ul class="blood-list">
+        <li><span>Fallen Survival:</span><span>2 000+ hrs</span></li>
+        <li><span>Trident Survival:</span><span>1 300+ hrs</span></li>
+        <li><span>Rust:</span><span>400± hrs</span></li>
+        <li><span>Конфиг / софт:</span><span>V2 user</span></li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- Центральная карточка -->
+  <main class="profile-card">
+    <div class="avatar-wrap">
+      <video id="avatar" class="avatar" autoplay loop muted playsinline>
+        <source src="avatar.mp4" type="video/mp4">
+      </video>
+      <span id="status-dot" class="status-dot" title="Статус Discord"></span>
+    </div>
+
+    <h1 class="nickname">hvh.community</h1>
+    <p class="subtitle">dev // survival player // hvhbio.xyz</p>
+
+    <!-- Живая активность Discord -->
+    <div class="discord-box">
+      <img id="act-img" class="activity-img" src="https://discordapp.com" alt="Activity">
+      <div class="activity-info">
+        <div id="act-title" class="activity-title">Загрузка Discord...</div>
+        <div id="act-sub" class="activity-sub">Подключение к Lanyard API</div>
+      </div>
+    </div>
+
+    <!-- Соцсети (впишите свои ссылки в href) -->
+    <div class="socials">
+      <a class="social-btn" href="https://t.me" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm4.64 6.8c-.15 1.58-.8 5.42-1.13 7.19-.14.75-.42 1-.68 1.03-.58.05-1.02-.38-1.58-.75-.88-.58-1.38-.94-2.23-1.5-.99-.65-.35-1.01.22-1.59.15-.15 2.71-2.48 2.76-2.69.01-.03.01-.14-.07-.2-.08-.06-.19-.04-.27-.02-.12.02-1.96 1.25-5.54 3.69-.52.36-1 .53-1.42.52-.47-.01-1.37-.26-2.03-.48-.82-.27-1.47-.42-1.42-.88.03-.24.37-.49 1.02-.75 3.98-1.73 6.64-2.87 7.97-3.43 3.79-1.58 4.58-1.85 5.09-1.86.11 0 .37.03.54.17.14.12.18.28.2.45-.02.07-.02.13-.03.24z"/></svg>
+        Telegram
+      </a>
+
+      <a class="social-btn" href="https://discord.com" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24"><path d="M19.27 5.33C17.94 4.71 16.5 4.26 15 4a.09.09 0 0 0-.07.03c-.18.33-.39.76-.53 1.09a16.09 16.09 0 0 0-4.8 0c-.14-.34-.35-.76-.54-1.09-.01-.02-.04-.03-.07-.03-1.5.26-2.93.71-4.27 1.33-.01 0-.02.01-.03.02-2.72 4.07-3.47 8.03-3.1 11.95 0 .02.01.04.03.05 1.8 1.32 3.53 2.12 5.24 2.65.03.01.06 0 .07-.02.4-.55.76-1.13 1.07-1.74.02-.04 0-.08-.04-.09-.57-.22-1.11-.48-1.64-.78-.04-.02-.04-.08-.01-.11.11-.08.22-.17.33-.25.02-.02.05-.02.07-.01 3.44 1.57 7.15 1.57 10.55 0 .02-.01.05-.01.07.01.11.09.22.17.33.26.04.03.04.09-.01.11-.52.31-1.07.56-1.64.78-.04.01-.05.06-.04.09.32.61.68 1.19 1.07 1.74.03.01.06.02.09.01 1.72-.53 3.45-1.33 5.25-2.65.02-.01.03-.03.03-.05.44-4.53-.73-8.46-3.1-11.95-.01-.01-.02-.02-.04-.02zM8.52 14.91c-1.03 0-1.89-.95-1.89-2.12s.84-2.12 1.89-2.12c1.06 0 1.9.96 1.89 2.12 0 1.17-.84 2.12-1.89 2.12zm6.97 0c-1.03 0-1.89-.95-1.89-2.12s.84-2.12 1.89-2.12c1.06 0 1.9.96 1.89 2.12 0 1.17-.83 2.12-1.89 2.12z"/></svg>
+        Discord
+      </a>
+
+      <a class="social-btn" href="https://steamcommunity.com" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 0 0-9.96 9.04l5.35 2.21a2.83 2.83 0 0 1 1.6-.49c.15 0 .3.01.44.04l2.38-3.45v-.05a3.77 3.77 0 1 1 3.77 3.77h-.09l-3.4 2.43c.02.12.03.25.03.38a2.85 2.85 0 0 1-5.63.61L2.68 14.9A10 10 0 1 0 12 2zm-3.01 14.37-1.22-.5a2.14 2.14 0 0 0 3.92.19 2.14 2.14 0 0 0-1.15-2.8l1.26.52a1.57 1.57 0 1 1-1.2 2.9l-1.61-.31zm6.59-5.07a2.51 2.51 0 1 0 0-5.02 2.51 2.51 0 0 0 0 5.02zm0-4.39a1.88 1.88 0 1 1 0 3.76 1.88 1.88 0 0 1 0-3.76z"/></svg>
+        Steam
+      </a>
+    </div>
+  </main>
+
+  <script>
+    const DISCORD_ID = "1289942520490627144";
+
+    const enterScreen = document.getElementById('enter-screen');
+    const bgVideo = document.getElementById('bg-video');
+    const muteBtn = document.getElementById('mute-btn');
+    bgVideo.volume = 0.45;
+
+    enterScreen.addEventListener('click', () => {
+      enterScreen.classList.add('hidden');
+      bgVideo.muted = false;
+      bgVideo.play().catch(() => {});
+    });
+
+    muteBtn.addEventListener('click', () => {
+      bgVideo.muted = !bgVideo.muted;
+      muteBtn.textContent = bgVideo.muted ? '🔇 Звук: ВЫКЛ' : '🔊 Звук: ВКЛ';
+    });
+
+    document.getElementById('blood-drawer').addEventListener('click', function() {
+      this.classList.toggle('open');
+    });
+
+    const statusColors = { online: '#23a55a', idle: '#f0b232', dnd: '#f23f43', offline: '#747f8d' };
+
+    async function fetchDiscord() {
+      try {
+        const res = await fetch(`https://lanyard.rest{DISCORD_ID}`);
+        const json = await res.json();
+        if (!json.success) {
+          document.getElementById('act-title').textContent = 'Зайдите на сервер Lanyard';
+          document.getElementById('act-sub').textContent = 'discord.gg/lanyard для трекинга';
+          return;
+        }
+        const d = json.data;
+        const user = d.discord_user;
+
+        document.getElementById('status-dot').style.background = statusColors[d.discord_status] || '#747f8d';
+
+        const actTitle = document.getElementById('act-title');
+        const actSub = document.getElementById('act-sub');
+        const actImg = document.getElementById('act-img');
+
+        if (d.listening_to_spotify && d.spotify) {
+          actTitle.textContent = `Слушает: ${d.spotify.song}`;
+          actSub.textContent = d.spotify.artist;
+          actImg.src = d.spotify.album_art_url;
+        } else if (d.activities && d.activities.length > 0) {
+          const game = d.activities.find(a => a.type === 0) || d.activities[0];
+          actTitle.textContent = game.name;
+          actSub.textContent = game.details || game.state || 'Активен в Discord';
+          if (game.assets && game.assets.large_image) {
+            let img = game.assets.large_image;
+            if (img.startsWith('mp:external/')) {
+              img = 'https://discordapp.net' + img.replace('mp:external/', '');
+            } else if (game.application_id) {
+              img = `https://discordapp.com{game.application_id}/${img}.png`;
+            }
+            actImg.src = img;
+          }
+        } else {
+          const statusMap = { online: 'В сети', idle: 'Не активен', dnd: 'Не беспокоить', offline: 'Не в сети' };
+          actTitle.textContent = statusMap[d.discord_status] || 'В сети';
+          actSub.textContent = 'Ничего не запущено';
+          if (user.avatar) {
+            const ext = user.avatar.startsWith('a_') ? 'gif' : 'png';
+            actImg.src = `https://discordapp.com{user.id}/${user.avatar}.${ext}?size=128`;
+          }
+        }
+      } catch (e) {
+        document.getElementById('act-title').textContent = 'Discord Offline';
+      }
+    }
+
+    fetchDiscord();
+    setInterval(fetchDiscord, 15000);
+
+    const canvas = document.getElementById('particles');
+    const ctx = canvas.getContext('2d');
+    let w, h, dots = [];
+
+    function resize() {
+      w = canvas.width = window.innerWidth;
+      h = canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    for (let i = 0; i < 45; i++) {
+      dots.push({
+        x: Math.random() * w,
+        y: Math.random() * h,
+        r: Math.random() * 2.2 + 0.8,
+        vy: Math.random() * 0.7 + 0.25,
+        alpha: Math.random() * 0.6 + 0.2
+      });
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, w, h);
+      for (const p of dots) {
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(255, 30, 66, ${p.alpha})`;
+        ctx.fill();
+        p.y += p.vy;
+        if (p.y > h) { p.y = -5; p.x = Math.random() * w; }
+      }
+      requestAnimationFrame(draw);
+    }
+    draw();
+  </script>
+</body>
+</html>
